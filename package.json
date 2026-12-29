@@ -35,6 +35,7 @@
     "demo": "vite demo",
     "demo:build": "npm run build && vite build demo",
     "check:pkg": "publint && attw --pack --profile esm-only --entrypoints . && tsc -p test/consumer",
+    "check:tarball": "node scripts/check-tarball.mjs",
     "check:size": "node scripts/check-size.mjs"
   },
   "peerDependencies": {

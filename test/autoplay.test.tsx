@@ -14,7 +14,9 @@ const live = (el: HTMLElement) => track(el).getAttribute('aria-live'); // 'off' 
 const button = (name: string) => page.getByRole('button', { name, exact: true });
 // a DOM click: a real one would also hover the root and focus the button, which hold autoplay
 const click = (name: string) => button(name).element().dispatchEvent(new MouseEvent('click', { bubbles: true }));
-const pointer = (el: HTMLElement, type: string) => el.dispatchEvent(new PointerEvent(type, { pointerType: 'mouse' }));
+// Chromium can send pointerenter when a carousel mounts under a stationary cursor.
+// Park it below the fixtures so only deliberate mouse input holds autoplay.
+const leaveCarousel = () => userEvent.pointer({ coords: { x: 1, y: window.innerHeight - 1 } });
 const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r())); // lets React flush an event's update
 const stubReduceMotion = () =>
   vi.stubGlobal('matchMedia', (q: string) => ({
@@ -22,27 +24,28 @@ const stubReduceMotion = () =>
     addEventListener() {},
     removeEventListener() {},
   }));
-const setHidden = (hidden: boolean) => {
-  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
-  document.dispatchEvent(new Event('visibilitychange'));
-};
 
-// Only the timers are faked: React schedules through MessageChannel. Note that expect.poll advances fake timers
-// by its 50 ms interval, so exact-time checks wait with frame() instead.
-// act() flushes the render and effects a fired timer causes, so the next timer exists before the next advance.
-const advance = async (ms: number) => {
+// Flush timer and visibility effects before the next exact clock advance.
+// expect.poll would also advance the fake clock by its polling interval.
+const flush = async (update: () => void | Promise<void>) => {
   const g = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  const previous = g.IS_REACT_ACT_ENVIRONMENT;
   g.IS_REACT_ACT_ENVIRONMENT = true;
   try {
-    await act(async () => {
-      vi.advanceTimersByTime(ms);
-    });
+    await act(async () => { await update(); });
   } finally {
-    g.IS_REACT_ACT_ENVIRONMENT = false;
+    g.IS_REACT_ACT_ENVIRONMENT = previous;
   }
 };
+const advance = (ms: number) => flush(() => { vi.advanceTimersByTime(ms); });
+const setHidden = (hidden: boolean) =>
+  flush(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
 
-beforeEach(() => {
+beforeEach(async () => {
+  await leaveCarousel();
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 });
 
@@ -124,12 +127,12 @@ describe('autoplay', () => {
     root(container).dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'touch' })); // touch does not hold
     await advance(5000);
     expect(shown(container)).toEqual(['2 of 3']);
-    pointer(root(container), 'pointerenter');
+    await flush(() => userEvent.pointer({ target: root(container) }));
     await expect.poll(() => live(container)).toBe('polite');
     await advance(6000);
     expect(shown(container)).toEqual(['2 of 3']);
     await expect.element(button('Pause slideshow')).toBeInTheDocument(); // held, not paused
-    pointer(root(container), 'pointerleave');
+    await flush(leaveCarousel);
     await expect.poll(() => live(container)).toBe('off');
     await advance(5000);
     expect(shown(container)).toEqual(['3 of 3']);
@@ -267,8 +270,7 @@ describe('autoplay', () => {
     const g = groups(container); // [clone of 3, 1, 2, 3, clone of 1]
     await advance(5000);
     expect(g[4].hasAttribute('data-active')).toBe(true); // moving onto the clone; the fallback is due in 20050
-    setHidden(true); // and no transitionend fires in a hidden tab
-    await frame();
+    await setHidden(true); // and no transitionend fires in a hidden tab
     expect(live(container)).toBe('polite');
     await advance(20049);
     expect(g[4].hasAttribute('data-active')).toBe(true);
@@ -276,8 +278,7 @@ describe('autoplay', () => {
     expect(g[1].hasAttribute('data-active')).toBe(true); // the fallback timer (duration + 50) settled it
     await advance(9950); // 30 s hidden in all
     expect(onChange.mock.calls).toEqual([[0]]);
-    setHidden(false);
-    await frame();
+    await setHidden(false);
     expect(live(container)).toBe('off');
     await advance(4999);
     expect(onChange.mock.calls).toEqual([[0]]);
