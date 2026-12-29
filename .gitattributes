@@ -1,0 +1,5 @@
+# Keep files copied directly into the npm package identical on Windows and Linux.
+/LICENSE text eol=lf
+/README.md text eol=lf
+/package.json text eol=lf
+/src/tailwind.css text eol=lf

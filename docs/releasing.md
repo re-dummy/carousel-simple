@@ -48,13 +48,18 @@ sha256sum "$out/carousel.tgz"
 tar -tzf "$out/carousel.tgz"
 registry=https://registry.npmjs.org/
 npm config get @re-dummy:registry
+```
+
+Stop if the scoped registry overrides the public npm registry. Sign in
+to the account authorized to publish under this scope.
+
+```bash
 npm login --auth-type=web --registry="$registry"
 npm whoami --registry="$registry"
 npm publish "$out/carousel.tgz" --ignore-scripts --access public --tag latest --registry="$registry" --dry-run
 ```
 
-Check for an unexpected scoped registry override before signing in. Confirm
-the dry run shows `@re-dummy/carousel-simple@0.1.0` and seven files. The
+Confirm the dry run shows `@re-dummy/carousel-simple@0.1.0` and seven files. The
 next command publishes permanently. Approve the npm prompt yourself.
 
 ```bash
