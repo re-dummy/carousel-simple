@@ -1,0 +1,12 @@
+{
+  // Open .css files in the Tailwind CSS language mode: the built-in CSS service does not know @source, @theme or the
+  // theme(inline) import modifier and reports them as syntax errors.
+  "files.associations": {
+    "*.css": "tailwindcss"
+  },
+  // The extension reads the import modifier `theme(inline)` as a `theme()` path ("'inline' does not exist in your
+  // theme config"). Tailwind itself accepts it; keep the rule for real path mistakes but not for this one.
+  "[tailwindcss]": {
+    "tailwindCSS.lint.invalidConfigPath": "ignore"
+  }
+}

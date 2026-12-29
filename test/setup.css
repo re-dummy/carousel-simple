@@ -1,0 +1,3 @@
+/* The library CSS, plus the classes the tests use (this @source stays out of dist/styles.css). */
+@import "../src/styles.css";
+@source "./";

@@ -1,0 +1,27 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) theme(inline);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./";
+
+@layer base {
+  .rcs-root {
+    --rcs-arrow-bg: rgb(0 0 0 / 0.4);
+    --rcs-arrow-fg: white;
+    --rcs-dot: rgb(255 255 255 / 0.5);
+    --rcs-dot-active: white;
+    --rcs-focus: currentColor;
+    --rcs-duration: 500ms;
+    --rcs-per-view: 1;
+    --rcs-gap: 0px;
+  }
+  /* no preflight ships, so drop the default border of the carousel's own buttons and its caption margins */
+  .rcs-arrow,
+  .rcs-dot,
+  .rcs-pause {
+    border: 0;
+  }
+  .rcs-heading,
+  .rcs-text {
+    margin: 0;
+  }
+}
